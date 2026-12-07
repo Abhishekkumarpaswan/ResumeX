@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.dependencies import get_current_user_id as get_user_id
+from app.dependencies import get_current_user_id as get_user_id, ensure_template_allowed
 from app.models.knowledge_base import KBPersonal, KBEducation, KBSkill, KBProject
 from app.schemas.buddy import KBStatusOut, ExtractTextOut
 from app.services.file_extraction import extract_text_from_file
@@ -17,6 +17,7 @@ class GenerateRequest(BaseModel):
 
 @router.post("/generate")
 def generate_resume(request: GenerateRequest, user_id: int = Depends(get_user_id), db: Session = Depends(get_db)):
+    ensure_template_allowed(request.template, user_id, db)
 
     # --- Validate minimum requirements ---
     personal = db.query(KBPersonal).filter(KBPersonal.user_id == user_id).first()

@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation"
 import { useReactToPrint } from "react-to-print"
 import ResumePreview from "@/components/ResumePreview"
 import AppNav from "@/components/AppNav"
-import { RESUME_TEMPLATES } from "@/components/resume-templates"
-import { API_URL, authenticatedFetch } from "@/lib/api"
+import { getAvailableTemplates } from "@/components/resume-templates"
+import { API_URL, authenticatedFetch, getCurrentUserEmail } from "@/lib/api"
+import { useSession } from "next-auth/react"
 
 export default function BuddyGeneratePage() {
   const router = useRouter()
+  const { data: session } = useSession()
+  const [userEmail, setUserEmail] = useState<string | null>(null)
   const [token, setToken] = useState("")
   const [jd, setJd] = useState("")
   const [template, setTemplate] = useState("classic")
@@ -80,6 +83,7 @@ export default function BuddyGeneratePage() {
     const t = localStorage.getItem("token")
     if (!t) { router.push("/login"); return }
     setToken(t)
+    setUserEmail(getCurrentUserEmail())
     fetchStatus()
   }, [])
 
@@ -268,7 +272,7 @@ export default function BuddyGeneratePage() {
               <label className="text-sm font-medium text-[#16191d] mb-2 block">Template</label>
               <select value={template} onChange={(e) => setTemplate(e.target.value)}
                 className="w-full px-3 py-2 border border-[#e3e1da] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#16191d] bg-white">
-                {RESUME_TEMPLATES.map((t) => (
+                {getAvailableTemplates(session?.user?.email || userEmail).map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
               </select>

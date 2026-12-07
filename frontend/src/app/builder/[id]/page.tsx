@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button"
 import ResumePreview from "@/components/ResumePreview"
 import AppNav from "@/components/AppNav"
 import { useReactToPrint } from "react-to-print"
-import { RESUME_TEMPLATES } from "@/components/resume-templates"
-import { API_URL, authenticatedFetch } from "@/lib/api"
+import { getAvailableTemplates } from "@/components/resume-templates"
+import { API_URL, authenticatedFetch, getCurrentUserEmail } from "@/lib/api"
+import { useSession } from "next-auth/react"
 import {
   DndContext,
   closestCenter,
@@ -116,6 +117,8 @@ function SortableSection({ id, children }: { id: string; children: React.ReactNo
 export default function ResumeEditorPage() {
   const router = useRouter()
   const params = useParams()
+  const { data: session } = useSession()
+  const [userEmail, setUserEmail] = useState<string | null>(null)
   const [content, setContent] = useState<ResumeContent>(defaultContent)
   const [title, setTitle] = useState("")
   const [token, setToken] = useState("")
@@ -182,6 +185,7 @@ export default function ResumeEditorPage() {
     const t = localStorage.getItem("token")
     if (!t) { router.push("/login"); return }
     setToken(t)
+    setUserEmail(getCurrentUserEmail())
     fetchResume()
   }, [])
 
@@ -472,7 +476,7 @@ export default function ResumeEditorPage() {
             onChange={(e) => setTemplate(e.target.value)}
             className="text-sm border border-[#e3e1da] rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#16191d]"
           >
-            {RESUME_TEMPLATES.map((t) => (
+            {getAvailableTemplates(session?.user?.email || userEmail).map((t) => (
               <option key={t.id} value={t.id}>{t.name}</option>
             ))}
           </select>

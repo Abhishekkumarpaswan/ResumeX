@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_user_id
+from app.dependencies import get_current_user_id, ensure_template_allowed
 from app.models.resume import Resume
 from app.schemas.resume import ResumeCreate, ResumeResponse, ResumeUpdate
 from app.services.analyzer import analyze_resume_text
@@ -31,6 +31,7 @@ def analyze_resume(
 
 @router.post("/", response_model=ResumeResponse)
 def create_resume(resume: ResumeCreate, user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    ensure_template_allowed(resume.template, user_id, db)
     new_resume = Resume(
         user_id=user_id,
         title=resume.title,
@@ -59,6 +60,7 @@ def update_resume(resume_id: int, resume: ResumeUpdate, user_id: int = Depends(g
     db_resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user_id).first()
     if not db_resume:
         raise HTTPException(status_code=404, detail="Resume not found")
+    ensure_template_allowed(resume.template, user_id, db)
     db_resume.title = resume.title
     db_resume.template = resume.template
     db_resume.content = resume.content
