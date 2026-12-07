@@ -9,8 +9,13 @@ app = FastAPI(title="ResumeX API")
 
 # Comma-separated list of allowed origins, e.g.
 # "http://localhost:3000,https://resumex.vercel.app"
-allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000")
-allowed_origins = [origin.strip() for origin in allowed_origins_env.split(",") if origin.strip()]
+default_origins = [
+    "http://localhost:3000",
+    "https://resume-x-iota-six.vercel.app",
+]
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "")
+env_origins = [origin.strip().rstrip("/") for origin in allowed_origins_env.split(",") if origin.strip()]
+allowed_origins = list(dict.fromkeys(default_origins + env_origins))
 
 app.add_middleware(
     CORSMiddleware,
